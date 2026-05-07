@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="AI-Powered Document & Multimedia Q&A — Upload PDFs, audio, and video files and interact with an intelligent chatbot to ask questions, get summaries, and extract timestamps." />
+  <title>DocuMind AI — Document & Multimedia Q&A</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L2 7l10 5 10-5-10-5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M2 17l10 5 10-5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M2 12l10 5 10-5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <span class="logo-text">DocuMind AI</span>
+      </div>
+      <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="nav-item active" data-view="upload" id="nav-upload">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        <span>Upload Files</span>
+      </button>
+      <button class="nav-item" data-view="chat" id="nav-chat">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+        </svg>
+        <span>AI Chat</span>
+        <span class="badge" id="chatBadge" style="display:none;">New</span>
+      </button>
+      <button class="nav-item" data-view="summary" id="nav-summary">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+          <polyline points="10 9 9 9 8 9"/>
+        </svg>
+        <span>Summaries</span>
+      </button>
+      <button class="nav-item" data-view="timeline" id="nav-timeline">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <polyline points="12 6 12 12 16 14"/>
+        </svg>
+        <span>Timestamps</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-files" id="sidebarFiles">
+      <div class="files-header">Uploaded Files</div>
+      <div class="files-list" id="filesList">
+        <div class="files-empty">No files uploaded yet</div>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="user-info" style="cursor:pointer" id="openSettings" title="API Settings">
+          <div class="user-avatar" id="currentUserAvatar">?</div>
+          <div class="user-details">
+            <span class="user-name" id="currentUserName">Not logged in</span>
+            <span class="user-plan" id="apiKeyStatus">No API Key</span>
+          </div>
+        </div>
+        <button class="logout-btn" id="logoutBtn" title="Logout">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <main class="main" id="mainContent">
+
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <button class="topbar-menu-btn" id="topbarMenuBtn" aria-label="Open menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+      <div class="topbar-title" id="topbarTitle">Upload Files</div>
+      <div class="topbar-actions">
+        <div class="status-dot" id="statusDot" title="System online"></div>
+        <span class="status-text">System Online</span>
+      </div>
+    </header>
+
+    <!-- ===== VIEW: UPLOAD ===== -->
+    <section class="view active" id="view-upload">
+      <div class="view-header">
+        <h1>Upload Your Files</h1>
+        <p>Support for PDF documents, audio (MP3, WAV), and video files (MP4, MOV)</p>
+      </div>
+
+      <div class="upload-zone" id="uploadZone">
+        <div class="upload-zone-inner">
+          <div class="upload-icon-wrap">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <h2 class="upload-title">Drag & Drop your files here</h2>
+          <p class="upload-subtitle">or click to browse from your device</p>
+          <div class="upload-formats">
+            <span class="format-tag pdf">PDF</span>
+            <span class="format-tag audio">MP3 / WAV</span>
+            <span class="format-tag video">MP4 / MOV</span>
+          </div>
+          <button class="btn btn-primary" id="browseBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            Browse Files
+          </button>
+          <input type="file" id="fileInput" multiple accept=".pdf,.mp3,.wav,.mp4,.mov,.avi,.ogg" hidden />
+        </div>
+      </div>
+
+      <!-- Uploaded files queue -->
+      <div class="upload-queue" id="uploadQueue" style="display:none;">
+        <div class="queue-header">
+          <h3>File Queue</h3>
+          <button class="btn btn-ghost btn-sm" id="clearQueueBtn">Clear All</button>
+        </div>
+        <div class="queue-list" id="queueList"></div>
+        <div class="queue-actions">
+          <button class="btn btn-primary" id="processFilesBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/><polyline points="12 8 12 12 14 14"/>
+            </svg>
+            Process Files with AI
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== VIEW: CHAT ===== -->
+    <section class="view" id="view-chat">
+      <div class="chat-container">
+        <div class="chat-messages" id="chatMessages">
+          <!-- Welcome message -->
+          <div class="chat-welcome">
+            <div class="welcome-icon">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                <path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+              </svg>
+            </div>
+            <h2>Hello! I'm DocuMind AI</h2>
+            <p>Upload your documents, audio, or video files and ask me anything about them. I can summarize content, answer questions, and extract timestamps.</p>
+            <div class="suggestion-chips">
+              <button class="chip" onclick="insertChip('Summarize the uploaded document')">📄 Summarize document</button>
+              <button class="chip" onclick="insertChip('What are the key topics discussed?')">🔑 Key topics</button>
+              <button class="chip" onclick="insertChip('Extract important timestamps from the video')">⏱️ Extract timestamps</button>
+              <button class="chip" onclick="insertChip('What is discussed at 2:30 in the audio?')">🎵 Find in audio</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="chat-input-area">
+          <div class="chat-input-wrap">
+            <textarea
+              class="chat-textarea"
+              id="chatInput"
+              placeholder="Ask anything about your uploaded files…"
+              rows="1"
+            ></textarea>
+            <div class="chat-input-actions">
+              <button class="icon-btn" id="attachBtn" title="Attach file">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/>
+                </svg>
+              </button>
+              <button class="send-btn" id="sendBtn" title="Send message">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <p class="chat-hint">DocuMind AI may make mistakes. Always verify important information.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== VIEW: SUMMARY ===== -->
+    <section class="view" id="view-summary">
+      <div class="view-header">
+        <h1>Content Summaries</h1>
+        <p>AI-generated summaries of your uploaded files</p>
+      </div>
+
+      <div class="summary-empty" id="summaryEmpty">
+        <div class="empty-icon">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+        </div>
+        <h3>No summaries yet</h3>
+        <p>Upload and process files to see AI-generated summaries here.</p>
+        <button class="btn btn-primary" onclick="switchView('upload')">Upload Files</button>
+      </div>
+
+      <div class="summary-grid" id="summaryGrid" style="display:none;"></div>
+    </section>
+
+    <!-- ===== VIEW: TIMELINE ===== -->
+    <section class="view" id="view-timeline">
+      <div class="view-header">
+        <h1>Media Timestamps</h1>
+        <p>Jump to specific moments in your audio and video files</p>
+      </div>
+
+      <div class="timeline-empty" id="timelineEmpty">
+        <div class="empty-icon">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+          </svg>
+        </div>
+        <h3>No timestamps yet</h3>
+        <p>Upload audio or video files and ask the AI to extract timestamps.</p>
+        <button class="btn btn-primary" onclick="switchView('upload')">Upload Media</button>
+      </div>
+
+      <div class="timeline-content" id="timelineContent" style="display:none;">
+        <div class="media-player-card" id="mediaPlayerCard">
+          <div class="player-header">
+            <div class="player-file-info">
+              <div class="player-file-icon video-icon">▶</div>
+              <div>
+                <div class="player-file-name" id="playerFileName">video.mp4</div>
+                <div class="player-file-size" id="playerFileSize">Loaded</div>
+              </div>
+            </div>
+          </div>
+          <div class="player-controls">
+            <button class="player-btn" id="playPauseBtn" title="Play/Pause">
+              <svg id="playIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="5 3 19 12 5 21 5 3"/>
+              </svg>
+              <svg id="pauseIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+                <rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>
+              </svg>
+            </button>
+            <div class="player-progress-wrap">
+              <span class="player-time" id="currentTime">0:00</span>
+              <div class="player-progress" id="playerProgress">
+                <div class="player-progress-bar" id="progressBar"></div>
+              </div>
+              <span class="player-time" id="totalTime">0:00</span>
+            </div>
+            <div class="volume-ctrl">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <path d="M19.07 4.93a10 10 0 010 14.14M15.54 8.46a5 5 0 010 7.07"/>
+              </svg>
+              <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="100" />
+            </div>
+          </div>
+        </div>
+
+        <div class="timestamps-list" id="timestampsList"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== PROCESSING OVERLAY ===== -->
+  <div class="overlay" id="processingOverlay" style="display:none;">
+    <div class="overlay-card">
+      <div class="spinner"></div>
+      <h3 id="overlayTitle">Processing Files…</h3>
+      <p id="overlayMessage">Extracting content with AI. This may take a moment.</p>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" id="overlayProgress"></div>
+      </div>
+      <span class="progress-label" id="overlayProgressLabel">0%</span>
+    </div>
+  </div>
+
+  <!-- ===== TOAST NOTIFICATIONS ===== -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- ===== AUTH MODAL ===== -->
+  <div class="auth-overlay" id="authOverlay">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div class="logo-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L2 7l10 5 10-5-10-5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M2 17l10 5 10-5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M2 12l10 5 10-5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <span>DocuMind AI</span>
+      </div>
+      <h2 class="auth-title" id="authTitle">Welcome back</h2>
+      <p class="auth-subtitle" id="authSubtitle">Sign in to your account to continue</p>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="tabLogin" data-tab="login">Sign In</button>
+        <button type="button" class="auth-tab" id="tabRegister" data-tab="register">Create Account</button>
+      </div>
+
+      <form class="auth-form" id="authForm" autocomplete="off">
+        <div class="auth-field" id="nameField" style="display:none">
+          <label for="authName">Full Name</label>
+          <input type="text" id="authName" placeholder="John Doe" maxlength="40" />
+        </div>
+        <div class="auth-field">
+          <label for="authEmail">Email Address</label>
+          <input type="email" id="authEmail" placeholder="you@example.com" required />
+        </div>
+        <div class="auth-field">
+          <label for="authPassword">Password</label>
+          <div class="api-key-input-wrap">
+            <input type="password" id="authPassword" placeholder="••••••••" required />
+            <button type="button" class="btn btn-ghost btn-sm" id="toggleAuthPwd">Show</button>
+          </div>
+        </div>
+        <div class="auth-field" id="confirmField" style="display:none">
+          <label for="authConfirm">Confirm Password</label>
+          <input type="password" id="authConfirm" placeholder="••••••••" />
+        </div>
+        <div class="auth-error" id="authError"></div>
+        <button type="submit" class="btn btn-primary auth-submit" id="authSubmit">Sign In</button>
+      </form>
+
+      <div class="auth-footer-note">
+        <span id="authToggleText">Don't have an account?</span>
+        <button class="auth-link" id="authToggleLink">Create one</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== API KEY MODAL ===== -->
+  <div class="modal-overlay" id="settingsModal" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>⚙️ API Settings</h3>
+        <button class="modal-close" id="closeSettings">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>Choose a provider and enter your API key. Keys are stored in your browser session only.</p>
+        <div class="api-key-field">
+          <label for="providerSelect">AI Provider</label>
+          <select id="providerSelect">
+            <option value="gemini">🆓 Google Gemini (Free tier)</option>
+            <option value="openai">OpenAI (Requires billing)</option>
+          </select>
+        </div>
+        <div class="api-key-field">
+          <label for="apiKeyInput" id="keyLabel">Google Gemini API Key</label>
+          <div class="api-key-input-wrap">
+            <input type="password" id="apiKeyInput" placeholder="AIza..." autocomplete="off" />
+            <button class="btn btn-ghost btn-sm" id="toggleKeyVisibility">Show</button>
+          </div>
+          <small id="keyHint" style="font-size:11px;color:var(--text3);margin-top:4px;display:block">
+            Get a free key at <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:var(--accent2)">aistudio.google.com</a>
+          </small>
+        </div>
+        <div class="api-key-field">
+          <label for="modelSelect">Model</label>
+          <select id="modelSelect">
+            <option value="gemini-2.0-flash">Gemini 2.0 Flash (Free &amp; Fast) ⭐</option>
+            <option value="gemini-2.0-flash-lite">Gemini 2.0 Flash Lite (Fastest)</option>
+            <option value="gpt-4o-mini">GPT-4o Mini (OpenAI)</option>
+            <option value="gpt-4o">GPT-4o (OpenAI)</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost btn-sm" id="closeSettingsBtn">Cancel</button>
+        <button class="btn btn-primary" id="saveApiKey">Save Key</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
