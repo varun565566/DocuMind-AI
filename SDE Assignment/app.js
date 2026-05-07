@@ -6,13 +6,13 @@
 if (typeof pdfjsLib !== 'undefined') {
   pdfjsLib.GlobalWorkerOptions.workerSrc =
     'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-}
+}AIzaSyCCDq7vMVQrTF7Mb9jSid-5x8L96ScUnJg'
 
 // ── Pure helpers (no DOM) ──────────────────────────
 const AUTH_KEY = 'documind_users';
 const SES_KEY  = 'documind_session';
 
-const DEFAULT_API_KEY = 'AIzaSyCCDq7vMVQrTF7Mb9jSid-5x8L96ScUnJg';
+const DEFAULT_API_KEY = 'YOUR API KEY';
 const DEFAULT_MODEL = 'gemini-2.0-flash';
 
 const state = {
